@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Fuel Ledger" />
+  <title>Fuel Ledger — Daily Petrol Pump Book</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-brand">
+        <img src="./icon.svg" alt="Fuel Ledger" class="brand-icon" />
+        <div>
+          <h1 class="brand-title">Fuel Ledger</h1>
+          <p class="brand-subtitle" id="headerSubtitle">Daily Pump Record Book</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="sync-badge status-offline" id="syncStatusBtn" aria-label="Sync status">
+          <span class="sync-dot"></span>
+          <span id="syncStatusText">Setup</span>
+        </button>
+        <button type="button" class="icon-btn" id="openSettingsBtn" aria-label="Settings and Account">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="sync-banner hidden" id="pendingSyncBanner">
+      <span id="pendingSyncMessage">Unsynced entries stored safely on phone.</span>
+      <button type="button" class="banner-action-btn" id="bannerSyncNowBtn">Sync Now</button>
+    </div>
+
+    <main class="app-main">
+      <section id="view-ledger" class="tab-view active" aria-label="Daily Ledger">
+        <div class="date-card">
+          <div class="date-card-top">
+            <span class="page-pill" id="ledgerPageNumber">Page 1</span>
+            <span class="date-lock-badge" id="dateModeBadge">Day 1 — Select Date</span>
+          </div>
+          <div id="ledgerDateDisplayWrap" class="date-display-wrap hidden">
+            <h2 class="ledger-date-heading" id="ledgerDateHeading">--</h2>
+          </div>
+          <div id="ledgerDateInputWrap" class="date-input-wrap">
+            <label for="ledgerDateInput" class="sr-only">Starting Date</label>
+            <input type="date" id="ledgerDateInput" class="date-picker-input" />
+          </div>
+        </div>
+
+        <div class="price-bar">
+          <div class="price-card fuel-ms">
+            <div class="price-card-header">
+              <span class="fuel-tag ms-tag">MS • PETROL</span>
+              <button type="button" class="mini-edit-btn hidden" id="unlockMsPriceBtn">Change</button>
+            </div>
+            <div class="price-input-row">
+              <span class="currency-prefix">₹</span>
+              <input type="text" inputmode="decimal" id="msPriceInput" class="price-input" placeholder="0.00" autocomplete="off" />
+              <span class="unit-suffix">/L</span>
+            </div>
+            <div class="price-hint" id="msPriceHint">Enter today's MS rate</div>
+          </div>
+
+          <div class="price-card fuel-hsd">
+            <div class="price-card-header">
+              <span class="fuel-tag hsd-tag">HSD • DIESEL</span>
+              <button type="button" class="mini-edit-btn hidden" id="unlockHsdPriceBtn">Change</button>
+            </div>
+            <div class="price-input-row">
+              <span class="currency-prefix">₹</span>
+              <input type="text" inputmode="decimal" id="hsdPriceInput" class="price-input" placeholder="0.00" autocomplete="off" />
+              <span class="unit-suffix">/L</span>
+            </div>
+            <div class="price-hint" id="hsdPriceHint">Enter today's HSD rate</div>
+          </div>
+        </div>
+
+        <div class="error-box hidden" id="ledgerErrorBox" role="alert">
+          <div class="error-box-title">Please fix before saving:</div>
+          <ul id="ledgerErrorList"></ul>
+        </div>
+
+        <!-- PUMP 1 -->
+        <section class="pump-section">
+          <div class="pump-header">
+            <h3 class="pump-title">Pump 1</h3>
+            <span class="pump-subtitle">P1, P4 (MS) • D2, D3 (HSD)</span>
+          </div>
+          <div class="nozzle-grid" id="pump1Grid"></div>
+          <div class="pump-pair-grid">
+            <div class="pump-pair-box ms-pair">
+              <span class="pump-pair-label">P1 + P4 (Petrol)</span>
+              <div class="pump-pair-vol" id="p1MsVol">0.00 L</div>
+              <div class="pump-pair-amt" id="p1MsAmt">₹0.00</div>
+            </div>
+            <div class="pump-pair-box hsd-pair">
+              <span class="pump-pair-label">D2 + D3 (Diesel)</span>
+              <div class="pump-pair-vol" id="p1HsdVol">0.00 L</div>
+              <div class="pump-pair-amt" id="p1HsdAmt">₹0.00</div>
+            </div>
+          </div>
+          <div class="pump-total-bar" id="pump1TotalBar">
+            <div>
+              <div class="pump-total-label">Pump 1 Total (All 4 Nozzles)</div>
+              <div class="pump-total-vol" id="pump1TotalVol">Volume: 0.00 L</div>
+            </div>
+            <div class="pump-total-amt" id="pump1TotalAmt">₹0.00</div>
+          </div>
+        </section>
+
+        <!-- PUMP 2 -->
+        <section class="pump-section">
+          <div class="pump-header">
+            <h3 class="pump-title">Pump 2</h3>
+            <span class="pump-subtitle">A1, B1 (MS) • A2, B2 (HSD)</span>
+          </div>
+          <div class="nozzle-grid" id="pump2Grid"></div>
+          <div class="pump-pair-grid">
+            <div class="pump-pair-box ms-pair">
+              <span class="pump-pair-label">A1 + B1 (Petrol)</span>
+              <div class="pump-pair-vol" id="p2MsVol">0.00 L</div>
+              <div class="pump-pair-amt" id="p2MsAmt">₹0.00</div>
+            </div>
+            <div class="pump-pair-box hsd-pair">
+              <span class="pump-pair-label">A2 + B2 (Diesel)</span>
+              <div class="pump-pair-vol" id="p2HsdVol">0.00 L</div>
+              <div class="pump-pair-amt" id="p2HsdAmt">₹0.00</div>
+            </div>
+          </div>
+          <div class="pump-total-bar" id="pump2TotalBar">
+            <div>
+              <div class="pump-total-label">Pump 2 Total (All 4 Nozzles)</div>
+              <div class="pump-total-vol" id="pump2TotalVol">Volume: 0.00 L</div>
+            </div>
+            <div class="pump-total-amt" id="pump2TotalAmt">₹0.00</div>
+          </div>
+        </section>
+
+        <section class="summary-card">
+          <h3 class="summary-title">Daily Closing Summary</h3>
+          <div class="summary-split">
+            <div class="summary-fuel-box ms-summary">
+              <span class="summary-fuel-label">Total Petrol (MS)</span>
+              <div class="summary-vol" id="sumMsVol">0.00 L</div>
+              <div class="summary-amt" id="sumMsAmt">₹0.00</div>
+            </div>
+            <div class="summary-fuel-box hsd-summary">
+              <span class="summary-fuel-label">Total Diesel (HSD)</span>
+              <div class="summary-vol" id="sumHsdVol">0.00 L</div>
+              <div class="summary-amt" id="sumHsdAmt">₹0.00</div>
+            </div>
+          </div>
+          <div class="grand-total-bar">
+            <div>
+              <div class="grand-total-label">Grand Total Collection</div>
+              <div class="grand-total-vol" id="sumCombinedVol">Combined Fuel: 0.00 L</div>
+            </div>
+            <div class="grand-total-value" id="sumGrandAmt">₹0.00</div>
+          </div>
+
+          <button type="button" class="primary-cta-btn" id="finishDayBtn">
+            Finish &amp; Next Day →
+          </button>
+        </section>
+      </section>
+
+      <section id="view-records" class="tab-view" aria-label="Records Calendar">
+        <div class="calendar-card">
+          <div class="calendar-nav">
+            <button type="button" class="cal-nav-btn" id="calPrevMonthBtn" aria-label="Previous Month">‹</button>
+            <div class="cal-month-title" id="calMonthLabel">Month Year</div>
+            <button type="button" class="cal-nav-btn" id="calNextMonthBtn" aria-label="Next Month">›</button>
+          </div>
+          <div class="calendar-weekdays">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div class="calendar-grid" id="calendarGrid"></div>
+          <div class="calendar-legend">
+            <span class="legend-item"><span class="legend-dot recorded"></span> Recorded Day</span>
+            <span class="legend-item"><span class="legend-dot next-page"></span> Current Ledger Page</span>
+          </div>
+        </div>
+
+        <div class="recent-card">
+          <div class="recent-header">
+            <h3 class="recent-title" id="monthRecordsTitle">Entries in Month</h3>
+            <span class="recent-count" id="monthRecordsCount">0 days</span>
+          </div>
+          <div id="monthRecordsList" class="records-list"></div>
+        </div>
+      </section>
+
+      <section id="view-reports" class="tab-view" aria-label="Monthly and Annual Reports">
+        <div class="reports-segment">
+          <button type="button" class="segment-btn active" data-report="monthly">Monthly Summary</button>
+          <button type="button" class="segment-btn" data-report="annual">Annual Summary</button>
+        </div>
+
+        <div id="reportMonthlyPanel">
+          <div class="report-filter-bar">
+            <label for="reportYearSelect" class="filter-label">Select Year</label>
+            <select id="reportYearSelect" class="year-select"></select>
+          </div>
+          <div id="monthlyCardsContainer" class="report-cards-stack"></div>
+        </div>
+
+        <div id="reportAnnualPanel" class="hidden">
+          <div id="overallCumulativeBanner" class="overall-banner hidden"></div>
+          <div id="annualCardsContainer" class="report-cards-stack"></div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main Navigation">
+      <button type="button" class="nav-tab active" data-tab="ledger">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
+        <span>Ledger</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="records">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span>Records</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="reports">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        <span>Reports</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="modal-backdrop hidden" id="confirmDayModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">Confirm Daily Closing</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="confirmDayModal">✕</button>
+      </div>
+      <div class="modal-body" id="confirmDayBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="secondary-btn" data-close-modal="confirmDayModal">Go Back</button>
+        <button type="button" class="primary-btn" id="confirmSaveDayBtn">Save &amp; Open Next Day</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="recordDetailModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet modal-sheet-tall">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="recordModalDateTitle">Record Detail</h3>
+          <span class="modal-mode-pill readonly" id="recordModalModePill">Read-Only</span>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeRecordModalBtn">✕</button>
+      </div>
+      <div class="modal-body" id="recordDetailBody"></div>
+      <div class="modal-footer" id="recordModalFooter"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="priceCarryModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">Price Change Scope</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="priceCarryModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="dialog-text" id="priceCarryPromptText"></p>
+        <div class="choice-stack">
+          <button type="button" class="choice-btn" id="priceCarrySingleBtn">
+            <strong>Only this date</strong>
+            <span>Keep all following days at their current rates</span>
+          </button>
+          <button type="button" class="choice-btn choice-btn-accent" id="priceCarryForwardBtn">
+            <strong>Carry forward automatically</strong>
+            <span>Update subsequent days until the next price change</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet modal-sheet-tall">
+      <div class="modal-header">
+        <h3 class="modal-title">Google Drive &amp; App Setup</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="settingsModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-section">
+          <h4 class="settings-heading">1. Connect Google Sheet</h4>
+          <p class="settings-note">
+            Saved privately on this device. Only Google accounts with access to your Sheet can sync.
+          </p>
+          <div class="form-group">
+            <label for="cfgClientId" class="form-label">Google OAuth Client ID</label>
+            <input type="text" id="cfgClientId" class="text-input" placeholder="123456789-xxxx.apps.googleusercontent.com" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="cfgSheetId" class="form-label">Google Spreadsheet ID (or full Sheet URL)</label>
+            <input type="text" id="cfgSheetId" class="text-input" placeholder="Paste Sheet URL or Spreadsheet ID" autocomplete="off" />
+          </div>
+          <button type="button" class="primary-btn full-width" id="saveConfigBtn">Save Connection Details</button>
+        </div>
+
+        <div class="settings-section">
+          <h4 class="settings-heading">2. Google Account Sync</h4>
+          <div class="sync-info-box">
+            <div><strong>Status:</strong> <span id="settingsSyncState">Not connected</span></div>
+            <div><strong>Last Synced:</strong> <span id="settingsLastSync">Never</span></div>
+            <div><strong>Saved Days on Phone:</strong> <span id="settingsLocalCount">0</span></div>
+          </div>
+          <div class="btn-grid">
+            <button type="button" class="primary-btn" id="googleSignInBtn">Sign In &amp; Sync</button>
+            <button type="button" class="secondary-btn" id="pullFromDriveBtn">Refresh from Drive</button>
+            <button type="button" class="secondary-btn" id="pushToDriveBtn">Push Local to Drive</button>
+            <button type="button" class="danger-outline-btn" id="googleSignOutBtn">Sign Out</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h4 class="settings-heading">3. Install as Android App</h4>
+          <p class="settings-note" id="installStatusNote">
+            Install Fuel Ledger to your home screen for full-screen standalone use.
+          </p>
+          <button type="button" class="install-btn hidden" id="installPwaBtn">Install on Phone</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./ledger-engine.js"></script>
+  <script src="./sheets-sync.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
